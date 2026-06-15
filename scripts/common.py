@@ -68,9 +68,9 @@ def _run_skill(scripts_dir, relpath, args, timeout=90):
     raise RuntimeError(f"无法解析 {relpath} 的输出: {(proc.stdout or proc.stderr or '')[:300]}")
 
 
-# Futu K 线周期映射
-_FUTU_KTYPE = {"1m": "K_1M", "5m": "K_5M", "15m": "K_15M", "30m": "K_30M",
-               "1h": "K_60M", "1d": "K_DAY", "1w": "K_WEEK", "1M": "K_MON"}
+# Futu K 线周期映射(futu get_kline.py 的 --ktype 取短码,不是 K_DAY 这类枚举名)
+_FUTU_KTYPE = {"1m": "1m", "3m": "3m", "5m": "5m", "15m": "15m", "30m": "30m",
+               "1h": "60m", "60m": "60m", "1d": "1d", "1w": "1w", "1M": "1M"}
 
 
 def _ibkr_duration(bar, num):
@@ -85,14 +85,20 @@ def _ibkr_duration(bar, num):
     return f"{max(1, num // per_day + 2)} D"
 
 
-def get_bars(symbol, bar="1d", num=300, broker=None):
+def get_bars(symbol, bar="1d", num=300, broker=None, rth=False, end=None, duration=None):
     """取历史 K 线,返回 [{date,open,high,low,close,volume}, ...](按时间升序)。
-    broker 不传则用 DATA_BROKER。ibkr 用裸 symbol(如 BABA);futu 需带前缀(如 US.BABA)。"""
+    broker 不传则用 DATA_BROKER。ibkr 用裸 symbol(如 BABA);futu 需带前缀(如 US.BABA)。
+    rth=True 仅常规交易时段(ORB 等日内策略需要,开盘=9:30)。
+    end='YYYY-MM-DD' 指定历史窗口截止日;duration 覆盖自动时长(如 '1 Y')。"""
     broker = (broker or DATA_BROKER).lower()
     if broker == "ibkr":
-        data = _run_skill(IBKR_SCRIPTS, "quote/get_kline.py",
-                          [symbol, "--bar", bar, "--duration", _ibkr_duration(bar, num),
-                           "--num", num])
+        dur = duration or _ibkr_duration(bar, num)
+        args = [symbol, "--bar", bar, "--duration", dur, "--num", num]
+        if rth:
+            args.append("--rth")
+        if end:
+            args += ["--end", end]
+        data = _run_skill(IBKR_SCRIPTS, "quote/get_kline.py", args, timeout=180)
         return data.get("bars", [])
     if broker == "futu":
         ktype = _FUTU_KTYPE.get(bar, "K_DAY")
@@ -100,7 +106,7 @@ def get_bars(symbol, bar="1d", num=300, broker=None):
                           [symbol, "--ktype", ktype, "--num", num])
         # futu 字段名兼容
         rows = data.get("data") or data.get("bars") or []
-        return [{"date": r.get("time_key") or r.get("date"), "open": r.get("open"),
+        return [{"date": r.get("time") or r.get("time_key") or r.get("date"), "open": r.get("open"),
                  "high": r.get("high"), "low": r.get("low"), "close": r.get("close"),
                  "volume": r.get("volume")} for r in rows]
     raise ValueError(f"未知 broker: {broker}")

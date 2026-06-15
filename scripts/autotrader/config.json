@@ -1,0 +1,56 @@
+{
+  "_doc": "autotrader 配置 —— paper(IBKR 模拟盘 4002)半自动交易实验。信号源 Futu 实时,执行 IBKR paper。",
+  "watchlist": ["SPY", "QQQ", "SOXL", "SOXS", "SOXX", "NVDA", "TSLA", "BABA", "PDD", "KWEB"],
+  "leveraged": ["SOXL", "SOXS"],
+  "signal_broker": "futu",
+  "exec_broker": "ibkr",
+  "exec_port": 4002,
+  "mode": "paper_auto",
+
+  "risk": {
+    "max_gross_exposure_pct": 50,
+    "max_positions": 5,
+    "default_position_pct": 10,
+    "leveraged_position_pct": 5,
+    "daily_max_new_trades": 6,
+    "daily_loss_halt_pct": 3.0,
+    "defined_risk_options_only": true,
+    "stop_atr_mult": 2.0,
+    "leveraged_max_hold_min": 240,
+    "fallback_equity_usd": 1000000
+  },
+
+  "triggers": {
+    "regular":   {"gap_pct": 1.0, "intraday_move_pct": 1.5, "rsi2_oversold": 5.0, "rsi2_overbought": 95.0, "breakout_lookback": 20},
+    "leveraged": {"gap_pct": 3.0, "intraday_move_pct": 4.0, "rsi2_oversold": 5.0, "rsi2_overbought": 95.0, "breakout_lookback": 20}
+  },
+
+  "symbol_overrides": {
+    "_doc": "按标的覆盖触发阈值(在 regular/leveraged 之上)。SPY/QQQ 是低波动指数→放低 gap/move + 放宽RSI2;BABA 单票波动大→中等阈值 + 放宽RSI2,让这3个主力标的真正参与。",
+    "SPY":  {"gap_pct": 0.6, "intraday_move_pct": 1.0, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "QQQ":  {"gap_pct": 0.6, "intraday_move_pct": 1.0, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "BABA": {"gap_pct": 1.5, "intraday_move_pct": 2.0, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "SOXX": {"gap_pct": 1.0, "intraday_move_pct": 1.5, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "NVDA": {"gap_pct": 1.5, "intraday_move_pct": 2.0, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "TSLA": {"gap_pct": 2.0, "intraday_move_pct": 2.5, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "PDD":  {"gap_pct": 2.0, "intraday_move_pct": 2.5, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0},
+    "KWEB": {"gap_pct": 1.0, "intraday_move_pct": 1.5, "rsi2_oversold": 10.0, "rsi2_overbought": 90.0}
+  },
+
+  "sessions": {
+    "_doc": "可交易时段(美东): pre 04:00-09:30 / rth 09:30-16:00 / post 16:00-20:00 / overnight 20:00-04:00 / closed=周末。默认开盘前+RTH+盘后(覆盖财报/宏观事件窗口),排除最薄的隔夜段(可加 overnight)。非 RTH 加严约束。",
+    "tradeable": ["pre", "rth", "post"],
+    "outside_rth_limit_only": true,
+    "outside_rth_size_factor": 0.5,
+    "outside_rth_event_triggers_only": true,
+    "outside_rth_cost_bps_assume": 15
+  },
+
+  "known_events": {
+    "_doc": "硬编已知催化剂日期(YYYY-MM-DD): 财报/宏观。scan 命中当日会标出。",
+    "earnings": {},
+    "macro": {}
+  },
+
+  "cadence": "每 15 分钟,美股 RTH(北京 21:30-04:00 周一至周五)"
+}

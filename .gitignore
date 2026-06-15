@@ -2,3 +2,7 @@ __pycache__/
 *.pyc
 *.pyo
 .DS_Store
+
+# autotrader 运行时数据(交易日志/持仓状态,含账户数值,不入库)
+scripts/autotrader/journal.jsonl
+scripts/autotrader/state.json
